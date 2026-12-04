@@ -12,17 +12,24 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Find project
+        run: |
+          if [ -f ZeroTouchControl.zip ]; then unzip -q -o ZeroTouchControl.zip; fi
+          S=$(find . -name settings.gradle.kts -not -path "./.git/*" | head -n 1)
+          if [ -z "$S" ]; then echo "settings.gradle.kts not found"; ls -R | head -50; exit 1; fi
+          echo "PROJECT_DIR=$(dirname "$S")" >> "$GITHUB_ENV"
       - name: Download MediaPipe models
         run: |
-          mkdir -p app/src/main/assets
-          curl -fL -o app/src/main/assets/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
-          curl -fL -o app/src/main/assets/face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+          mkdir -p "$PROJECT_DIR/app/src/main/assets"
+          curl -fL -o "$PROJECT_DIR/app/src/main/assets/hand_landmarker.task" https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+          curl -fL -o "$PROJECT_DIR/app/src/main/assets/face_landmarker.task" https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: "8.7"
       - name: Build debug APK
+        working-directory: ${{ env.PROJECT_DIR }}
         run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: ZeroTouchControl-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
